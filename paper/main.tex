@@ -1,5 +1,4 @@
 \documentclass[conference]{IEEEtran}
-\usepackage[indonesian]{babel}
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
@@ -7,21 +6,15 @@
 \usepackage{xcolor}
 \usepackage{url}
 
-\addto\captionsindonesian{%
-  \renewcommand{\abstractname}{Abstrak}%
-  \renewcommand{\refname}{Referensi}%
-}
-\renewcommand{\IEEEkeywordsname}{Kata Kunci}
-
 \begin{document}
 
-\title{Pemampatan Adaptif Foto Produk E-Commerce Berbasis Segmentasi ROI GrabCut dan Penekanan Koefisien DCT pada JPEG Standar}
+\title{Adaptive JPEG Compression for E-Commerce Product Photos Using GrabCut ROI Segmentation and DCT Coefficient Suppression}
 
-\author{\IEEEauthorblockN{Nama Penulis -- NIM}
-\IEEEauthorblockA{\textit{Program Studi Teknik Informatika} \\
-\textit{Sekolah Teknik Elektro dan Informatika, Institut Teknologi Bandung}\\
+\author{\IEEEauthorblockN{Author Name -- NIM}
+\IEEEauthorblockA{\textit{Informatics Study Program} \\
+\textit{School of Electrical Engineering and Informatics, Institut Teknologi Bandung}\\
 Bandung, Indonesia \\
-nim@std.stei.itb.ac.id, nama@gmail.com}
+nim@std.stei.itb.ac.id, name@gmail.com}
 }
 
 \maketitle
@@ -30,36 +23,36 @@ nim@std.stei.itb.ac.id, nama@gmail.com}
 \end{abstract}
 
 \begin{IEEEkeywords}
-JPEG, DCT, region of interest, GrabCut, pemampatan citra
+JPEG, DCT, region of interest, GrabCut, image compression
 \end{IEEEkeywords}
 
-\section{Pendahuluan}
+\section{Introduction}
 
-\section{Dasar Teori}
-\subsection{JPEG dan Transformasi DCT}
-\subsection{Segmentasi GrabCut}
-\subsection{Pemampatan Berbasis ROI}
+\section{Theoretical Background}
+\subsection{JPEG and the Discrete Cosine Transform}
+\subsection{GrabCut Segmentation}
+\subsection{ROI-Based Compression}
 
-\section{Metode}
-\subsection{Alur Sistem}
-\subsection{Segmentasi dan Dilasi Mask}
-\subsection{Penekanan Koefisien DCT}
+\section{Method}
+\subsection{System Pipeline}
+\subsection{Segmentation and Mask Dilation}
+\subsection{DCT Coefficient Suppression}
 
-\section{Eksperimen dan Hasil}
+\section{Experiments and Results}
 \subsection{Dataset}
-\subsection{Pembanding dan Metrik}
-\subsection{Akurasi Segmentasi}
-\subsection{Perbandingan Kualitas}
-\subsection{Pengaruh Jenis Latar Belakang}
+\subsection{Baselines and Metrics}
+\subsection{Segmentation Accuracy}
+\subsection{Quality Comparison}
+\subsection{Effect of Background Type}
 
-\section{Analisis}
+\section{Analysis}
 
-\section{Kesimpulan}
+\section{Conclusion}
 
-\section*{Tautan Video dan Kode Program}
+\section*{Video and Source Code}
 
-\section*{Pernyataan}
-Dengan ini saya menyatakan bahwa makalah yang saya tulis ini adalah tulisan saya sendiri, bukan saduran, atau terjemahan dari makalah orang lain, dan bukan plagiasi.
+\section*{Statement}
+I hereby declare that this paper is my own writing, not an adaptation or a translation of another person's paper, and not plagiarism.
 
 \begin{thebibliography}{00}
 \bibitem{b1} D. Barina and O. Klima, ``Region of interest in JPEG,'' Brno University of Technology.
@@ -68,7 +61,7 @@ Dengan ini saya menyatakan bahwa makalah yang saya tulis ini adalah tulisan saya
 \bibitem{b4} C. Rother, V. Kolmogorov, and A. Blake, ``GrabCut: Interactive foreground extraction using iterated graph cuts,'' ACM Trans. Graphics, vol. 23, no. 3, pp. 309--314, 2004.
 \bibitem{b5} G. K. Wallace, ``The JPEG still picture compression standard,'' IEEE Trans. Consumer Electronics, vol. 38, no. 1, pp. xviii--xxxiv, 1992.
 \bibitem{b6} Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli, ``Image quality assessment: From error visibility to structural similarity,'' IEEE Trans. Image Processing, vol. 13, no. 4, pp. 600--612, 2004.
-\bibitem{b7} R. Munir, ``Materi Kuliah IF4073 Pemrosesan Citra Digital 2026/2027,'' [Online]. Available: \url{https://informatika.stei.itb.ac.id/~rinaldi.munir/Citra/2026-2027/citra26-27.htm}, diakses pada DD Desember 2026.
+\bibitem{b7} R. Munir, ``IF4073 Digital Image Processing lecture materials 2026/2027,'' [Online]. Available: \url{https://informatika.stei.itb.ac.id/~rinaldi.munir/Citra/2026-2027/citra26-27.htm}, accessed Dec. DD, 2026.
 \end{thebibliography}
 
 \end{document}
