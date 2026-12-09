@@ -32,6 +32,12 @@ npm install
 npm run dev
 ```
 
+Dataset (91 foto dari [Finegrain Product Masks Lite](https://huggingface.co/datasets/finegrain/finegrain-product-masks-lite), lisensi MIT):
+
+```bash
+uv run --project backend --with pyarrow python dataset/prepare_dataset.py
+```
+
 Eksperimen:
 
 ```bash
