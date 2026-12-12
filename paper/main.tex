@@ -4,22 +4,66 @@
 \usepackage{graphicx}
 \usepackage{textcomp}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[english]{babel}
 \usepackage{url}
+\usepackage[labelfont=bf,labelsep=space,justification=centering,font=normalsize,skip=4pt]{caption}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{float}
+\renewcommand{\thetable}{\Roman{table}}
+\usepackage{listings}
+\definecolor{codebg}{HTML}{282C34}
+\definecolor{codefg}{HTML}{E5E7EB}
+\definecolor{codekw}{HTML}{C678DD}
+\definecolor{codestr}{HTML}{98C379}
+\definecolor{codefn}{HTML}{61AFEF}
+\definecolor{codenum}{HTML}{6B7280}
+\definecolor{dotr}{HTML}{FF5F56}
+\definecolor{doty}{HTML}{FFBD2E}
+\definecolor{dotg}{HTML}{27C93F}
+\lstset{language=Python, basicstyle=\ttfamily\scriptsize\color{codefg},
+  keywordstyle=\color{codekw}, stringstyle=\color{codestr},
+  emph={min,getattr,setattr,zigzag_order,zigzag_keep,block_mask,encode,read_bytes},
+  emphstyle=\color{codefn}, numbers=left, numberstyle=\tiny\color{codenum},
+  numbersep=6pt, xleftmargin=12pt, showstringspaces=false, columns=fullflexible,
+  keepspaces=true, aboveskip=0pt, belowskip=0pt, upquote=true}
+\newsavebox{\codebox}
+\newcommand{\codeframe}{%
+  \begin{tikzpicture}
+  \node[fill=codebg, rounded corners=3pt, inner sep=5pt] (c)
+    {\begin{minipage}{0.92\columnwidth}\vspace*{9pt}\par\usebox{\codebox}\end{minipage}};
+  \foreach \i/\col in {0/dotr,1/doty,2/dotg}
+    \fill[\col] ([xshift=8pt+\i*8pt, yshift=-7pt]c.north west) circle (2.2pt);
+  \end{tikzpicture}}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black,citecolor=black]{hyperref}
+
+\newcommand{\source}[1]{\par{\centering\normalsize (Source: #1)\par}}
+\newcommand{\email}[2]{\href{mailto:#2}{\textcolor{blue}{\underline{\textit{\textsuperscript{#1}#2}}}}}
+\captionsetup[figure]{name=Fig.}
+\captionsetup[table]{name=Table}
+
+\addto\captionsenglish{%
+  \renewcommand{\IEEEkeywordsname}{Keywords}%
+}
+\raggedbottom
 
 \begin{document}
 
-\title{Adaptive JPEG Compression for E-Commerce Product Photos Using GrabCut ROI Segmentation and DCT Coefficient Suppression}
+\title{Adaptive Compression of \textit{E-Commerce} Product Photos Using GrabCut ROI Segmentation and DCT Coefficient Suppression in Standard JPEG}
 
-\author{\IEEEauthorblockN{Author Name -- NIM}
-\IEEEauthorblockA{\textit{Informatics Study Program} \\
-\textit{School of Electrical Engineering and Informatics, Institut Teknologi Bandung}\\
-Bandung, Indonesia \\
-nim@std.stei.itb.ac.id, name@gmail.com}
+\author{\IEEEauthorblockN{Carlo Angkisan - 13523091\textsuperscript{1,2}}
+\IEEEauthorblockA{\textit{Program Studi Teknik Informatika} \\
+\textit{Sekolah Teknik Elektro dan Informatika} \\
+\textit{Institut Teknologi Bandung, Jl. Ganesha 10 Bandung 40132, Indonesia} \\
+\email{1}{13523091@std.stei.itb.ac.id}, \email{2}{carloangkisan21@gmail.com}}
 }
 
 \maketitle
 
 \begin{abstract}
+\textit{E-commerce} product photos are usually stored as JPEG, which compresses the product and the background with the same quantization rule, so a textured background consumes many bits. This paper presents an adaptive compression scheme that preserves the quality of the product and compresses the background more strongly while staying within the standard JPEG format. The product region is segmented with GrabCut from a single bounding box, and the resulting mask is dilated and mapped onto $8 \times 8$ blocks. In blocks outside the product, only the first $k$ DCT coefficients in zigzag order are kept, while product blocks are left unchanged. The method is evaluated on 87 product photos from the Finegrain Product Masks Lite dataset and compared with conventional JPEG at the same file size. The PSNR of the product region increases by 1.05--2.64 dB on average and the SSIM by 0.009--0.030 for $k = 1$ to 10, and the method wins on 60--62 photos. The largest gain, up to 4.30 dB, occurs on complex backgrounds, whereas the gain on plain backgrounds is small. GrabCut segmentation errors on complex backgrounds are the main cause of the cases where the method loses.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -27,41 +71,453 @@ JPEG, DCT, region of interest, GrabCut, image compression
 \end{IEEEkeywords}
 
 \section{Introduction}
+Product photos are the core of an \textit{e-commerce} page. Buyers cannot touch the item, so they judge its shape, color, and texture from the photo. At the same time, \textit{e-commerce} platforms store and deliver photos in large numbers, so the file size of each photo affects storage costs and page load time. Product photos need to be small, yet the product must still look clear.
 
-\section{Theoretical Background}
-\subsection{JPEG and the Discrete Cosine Transform}
+The most common format for storing photos is JPEG. In JPEG, the whole image is compressed with the same quantization rule, without distinguishing the product from the background. To obtain a smaller file, the quality has to be lowered over the entire image, and blocking artifacts appear on the product as well. The problem is worse for photos with complex backgrounds. A textured background contains many high-frequency components that consume bits, even though buyers rarely pay attention to it.
+
+Region of interest (ROI) compression addresses this by preserving the quality of the important region and compressing the rest more strongly. Within the JPEG framework, this approach has been realized by applying different quantization to the ROI and the remaining area. Rahul and Tiwari \cite{rahul2018} determine the ROI from a saliency map, while Varma and Madhuri \cite{varma2014} use two quantization settings supplied by the user. In product photos, the important region is already known, namely the item being sold. A saliency map does not necessarily follow the product boundary, and drawing a mask by hand for every photo takes time.
+
+This paper proposes an adaptive compression scheme that determines the ROI with GrabCut segmentation \cite{rother2004}. The user only draws one bounding box around the product, and GrabCut separates the product from the background. The image is then encoded as JPEG, and in blocks outside the ROI only a few low-frequency DCT coefficients are kept. The modification is applied directly to the quantized coefficients, so the output remains a standard JPEG file that any image viewer can open.
+
+This study aims to determine whether suppressing DCT coefficients outside the ROI yields better product quality than conventional JPEG at the same file size. It also measures how accurately GrabCut separates the product from the background and how the background type, plain or complex, affects the results. The evaluation uses 87 product photos with ground truth masks, and quality is measured with PSNR and SSIM computed only over the product region.
+
+\section{Theoretical Basis}
+
+\subsection{Discrete Cosine Transform}
+The discrete cosine transform (DCT) is a transform that expresses an image as a sum of cosine functions of different frequencies, moving the image from the spatial domain to the frequency domain. Unlike the Fourier transform, the DCT produces no imaginary part \cite{munir2025transformasi}. In image compression, the DCT is applied to blocks of $8 \times 8$ pixels. For a block $f(x,y)$ with $x, y \in \{0, 1, \dots, 7\}$, the two-dimensional DCT coefficients are computed as
+\begin{equation}
+F(u,v) = \frac{1}{4} C(u) C(v) \sum_{x=0}^{7} \sum_{y=0}^{7} f(x,y)\, \phi_u(x)\, \phi_v(y),
+\label{eq:dct}
+\end{equation}
+where the cosine basis function is $\phi_k(t) = \cos[(2t+1)k\pi/16]$, $C(w) = 1/\sqrt{2}$ for $w = 0$, and $C(w) = 1$ otherwise \cite{munir2026kompresi2}. The inverse transform (IDCT) uses the same cosine basis, so the block is reconstructed exactly as long as the coefficients are not modified.
+
+Each coefficient $F(u,v)$ indicates how strongly the $(u,v)$-th basis pattern is present in the block. The 64 basis patterns are shown in Fig.~\ref{fig:dct}(a). The coefficient $F(0,0)$ is called the DC coefficient and is proportional to the mean intensity of the block, while the other 63 coefficients are called AC coefficients. Larger values of $u$ and $v$ correspond to higher-frequency patterns. In natural images, the energy of a block is usually concentrated in a few low-frequency coefficients, while high-frequency coefficients are small. This energy compaction property is the basis of DCT-based image compression.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/dct_basis_zigzag.pdf}
+\caption{(a) $8 \times 8$ DCT basis patterns. (b) Zigzag order}
+\source{Author's documentation}
+\label{fig:dct}
+\end{figure}
+
+\subsection{JPEG Compression}
+JPEG is the first international standard for the compression of continuous-tone still images, both grayscale and color \cite{wallace1992}. Its most widely used mode is the baseline mode, which is a lossy scheme. The JPEG encoding pipeline is shown in Fig.~\ref{fig:jpeg}, and each color component is processed separately. The RGB image is first converted to the YCbCr color space, where Y is the luminance component and Cb and Cr are the chrominance components. The human eye is more sensitive to changes in brightness than to changes in color, so the chrominance components are usually resampled at a lower resolution (chroma subsampling). In the 4:2:0 scheme, every four neighboring pixels in Cb and Cr are represented by one average value \cite{munir2026kompresi2}. As a result, one $8 \times 8$ chrominance block covers a $16 \times 16$ pixel area of the original image.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.25cm,
+  box/.style={draw, rounded corners=1pt, align=center, font=\scriptsize,
+              minimum height=0.7cm, text width=1.45cm, inner sep=1.5pt},
+  arr/.style={-{Stealth[length=3pt]}, thin}]
+\node[box] (ycc) {YCbCr conversion and subsampling};
+\node[box, right=of ycc] (blk) {$8 \times 8$ block splitting};
+\node[box, right=of blk] (dct) {DCT};
+\node[box, right=of dct] (q) {Quantization};
+\node[box, below=0.45cm of q] (zz) {Zigzag scan};
+\node[box, left=of zz] (rle) {DPCM (DC) and RLE (AC)};
+\node[box, left=of rle] (huf) {Huffman coding};
+\node[box, left=of huf, draw=none] (out) {JPEG file};
+\node[font=\scriptsize, above=0.2cm of ycc] (in) {RGB image};
+\node[font=\scriptsize, align=center, above=0.2cm of q] (tab) {Quantization table $Q$};
+\draw[arr] (in) -- (ycc);
+\draw[arr] (ycc) -- (blk);
+\draw[arr] (blk) -- (dct);
+\draw[arr] (dct) -- (q);
+\draw[arr] (tab) -- (q);
+\draw[arr] (q) -- (zz);
+\draw[arr] (zz) -- (rle);
+\draw[arr] (rle) -- (huf);
+\draw[arr] (huf) -- (out);
+\end{tikzpicture}
+\caption{Baseline JPEG encoding pipeline}
+\source{Author's documentation}
+\label{fig:jpeg}
+\end{figure}
+
+Each component is then split into $8 \times 8$ blocks. Pixel values are shifted from $[0, 255]$ to $[-128, 127]$ and transformed with \eqref{eq:dct}. The DCT coefficients are quantized as
+\begin{equation}
+\hat{F}(u,v) = \operatorname{round}\!\left( \frac{F(u,v)}{Q(u,v)} \right),
+\label{eq:quant}
+\end{equation}
+where $Q(u,v)$ is an element of the quantization table. The table has larger values at high frequencies, so many high-frequency coefficients become zero after rounding. Discarding these fine details exploits psychovisual redundancy, that is, information to which the eye is less sensitive can be removed without changing the visual impression of the image much \cite{munir2026kompresi1}. The rounding in \eqref{eq:quant} is the main source of information loss in JPEG \cite{wallace1992}. The compression level is controlled by a quality factor from 1 to 100 that scales the table $Q$. A low quality gives large quantization steps, a small file, and more visible blocking artifacts.
+
+The quantized coefficients of each block are read in the zigzag order shown in Fig.~\ref{fig:dct}(b), so low-frequency coefficients come first and zero-valued coefficients tend to gather at the end. The DC coefficient is coded as the difference from the DC coefficient of the previous block using differential pulse code modulation (DPCM). The AC coefficients are coded with run-length encoding (RLE) as pairs of the number of consecutive zeros and the next nonzero value, and the result is then compressed with Huffman codes \cite{munir2026kompresi1, munir2026kompresi2}. When all remaining coefficients in a block are zero, the encoder writes a single end-of-block (EOB) symbol \cite{wallace1992}. Therefore, the size of a JPEG file depends strongly on the number of nonzero AC coefficients. A block that keeps only a few coefficients at the start of the zigzag order can be stored with very few bits.
+
 \subsection{GrabCut Segmentation}
-\subsection{ROI-Based Compression}
+Image segmentation is the process of partitioning an image into coherent regions, such as an object and its background \cite{munir2026segmentasi1}. GrabCut \cite{rother2004} is an interactive segmentation method that separates an object from the background given a rectangle around the object. Pixels outside the rectangle are treated as definite background, while the labels of the pixels inside are unknown and are determined by the algorithm.
 
-\section{Method}
-\subsection{System Pipeline}
+GrabCut models the color distributions of the object and the background with separate Gaussian mixture models (GMMs), each with $K = 5$ components in RGB space. The label $\alpha_n \in \{0, 1\}$ of each pixel $n$ is found by minimizing the energy
+\begin{equation}
+E(\boldsymbol{\alpha}) = U(\boldsymbol{\alpha}) + V(\boldsymbol{\alpha}).
+\label{eq:energy}
+\end{equation}
+The data term $U$ sums the cost of assigning label $\alpha_n$ to a pixel with color $z_n$, namely the negative log-likelihood of that color under the corresponding GMM component together with the component weight. The smoothness term
+\begin{equation}
+V(\boldsymbol{\alpha}) = \gamma \sum_{(m,n) \in \mathcal{N}} [\alpha_m \neq \alpha_n]
+\exp\!\left( -\beta \lVert z_m - z_n \rVert^2 \right)
+\label{eq:smooth}
+\end{equation}
+penalizes neighboring pixels $(m,n) \in \mathcal{N}$ with similar colors that receive different labels. As a result, segment boundaries tend to fall on edges with sharp color changes. The parameter $\gamma$ weights the smoothness term, and $\beta$ is computed from the mean squared color difference between neighboring pixels.
+
+With the GMM parameters fixed, the energy in \eqref{eq:energy} can be minimized globally with respect to $\boldsymbol{\alpha}$ using a minimum cut on a graph whose nodes represent pixels \cite{boykov2001}. GrabCut runs this process iteratively. Each pixel is assigned to the most suitable GMM component, the GMM parameters are updated from the current labeling, and a new labeling is computed with a minimum cut. No step ever increases the energy, so the iteration is guaranteed to converge at least to a local minimum \cite{rother2004}. The iteration stops when the energy no longer decreases significantly or a set number of iterations is reached. The final result is a binary mask that separates the object from the background.
+
+\subsection{Morphological Dilation}
+Dilation is a morphological operation that grows objects in a binary image \cite{munir2026morfologi}. The dilation of an object pixel set $A$ by a structuring element (SE) $B$ is defined as
+\begin{equation}
+A \oplus B = \{\, \mathbf{a} + \mathbf{b} \mid \mathbf{a} \in A,\ \mathbf{b} \in B \,\},
+\label{eq:dilation}
+\end{equation}
+where $\mathbf{a}$ and $\mathbf{b}$ are pixel coordinates. In other words, the result is the union of copies of the SE centered on every object pixel. With a disk-shaped SE of radius $r$, the object boundary grows by $r$ pixels in every direction and small holes inside the object are filled.
+
+\subsection{Evaluation Metrics}
+The size of a compressed file is expressed in bits per pixel (BPP). For a file of $S$ bytes from an image of $M \times N$ pixels,
+\begin{equation}
+\mathrm{BPP} = \frac{8S}{MN}.
+\label{eq:bpp}
+\end{equation}
+An uncompressed RGB image requires 24 BPP, so the compression ratio relative to the original size is $(\mathrm{BPP}/24) \times 100\%$ \cite{munir2026kompresi2}.
+
+Reconstruction quality is measured with the peak signal-to-noise ratio (PSNR). To evaluate only part of the image, PSNR is defined over a pixel set $\Omega$:
+\begin{equation}
+\mathrm{PSNR}_\Omega = 10 \log_{10} \frac{255^2}{\mathrm{MSE}_\Omega},
+\label{eq:psnr}
+\end{equation}
+\begin{equation}
+\mathrm{MSE}_\Omega = \frac{1}{3|\Omega|} \sum_{p \in \Omega} \sum_{c=1}^{3}
+\bigl( f_c(p) - f'_c(p) \bigr)^2,
+\label{eq:mse}
+\end{equation}
+where $f$ and $f'$ are the original and reconstructed images and $c$ is the color channel index. When $\Omega$ covers all pixels, this reduces to the ordinary PSNR. A PSNR above 30 dB is generally considered to indicate good quality \cite{munir2026kompresi2}.
+
+PSNR only measures pixel differences and does not always agree with visual perception. Therefore, the structural similarity index (SSIM) \cite{wang2004} is also used, which compares the means, variances, and covariance of intensities in a local window:
+\begin{equation}
+\mathrm{SSIM}(x,y) = \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}
+{(\mu_x^2 + \mu_y^2 + C_1)(\sigma_x^2 + \sigma_y^2 + C_2)},
+\label{eq:ssim}
+\end{equation}
+where $C_1$ and $C_2$ are small constants that stabilize the division. Computing it at every window position gives an SSIM map, and $\mathrm{SSIM}_\Omega$ is obtained by averaging this map over the pixels in $\Omega$ for all three color channels. The maximum SSIM is 1, meaning the two images are identical.
+
+Segmentation accuracy is measured with the intersection over union (IoU) between a predicted mask $P$ and a ground truth mask $G$:
+\begin{equation}
+\mathrm{IoU} = \frac{|P \cap G|}{|P \cup G|}.
+\label{eq:iou}
+\end{equation}
+IoU equals 1 when the two masks are identical and 0 when they do not overlap at all.
+
+\subsection{Statistical Tests}
+The Wilcoxon signed-rank test is a nonparametric test for comparing two paired measurements without assuming that the data are normally distributed \cite{wilcoxon1945}. The differences of all pairs are ranked by their absolute value, and the sum of the ranks of positive differences is compared with the sum of the ranks of negative differences. If the two measurements are equivalent, the two sums should be close. A small $p$-value indicates that the observed difference is unlikely to arise by chance.
+
+The Spearman correlation coefficient measures the strength of a monotonic relationship between two variables based on their ranks \cite{spearman1904}. When there are no tied ranks, the coefficient for $n$ data pairs is
+\begin{equation}
+\rho = 1 - \frac{6 \sum_{i=1}^{n} d_i^2}{n(n^2 - 1)},
+\label{eq:spearman}
+\end{equation}
+where $d_i$ is the rank difference of the $i$-th pair. The value of $\rho$ lies between $-1$ and 1, and a positive value means the two variables tend to increase together.
+
+\section{Implementation}
+
+\subsection{System Workflow}
+The system takes an RGB product photo and one bounding box around the product as input. The process consists of the two paths shown in Fig.~\ref{fig:pipeline}. The first path produces an ROI mask from the bounding box, while the second path encodes the photo as JPEG and reads its quantized DCT coefficients. Both paths meet at the coefficient suppression stage, and the result is written back to a JPEG file.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.15cm,
+  box/.style={draw, rounded corners=1pt, align=center, font=\footnotesize,
+              minimum height=0.7cm, text width=2.9cm, inner sep=1.5pt},
+  arr/.style={-{Stealth[length=4pt]}, thin}]
+\node[box] (in) {Product photo and bounding box};
+\node[box, below left=0.3cm and -0.75cm of in] (gc) {GrabCut segmentation};
+\node[box, below=of gc] (dil) {Mask dilation ($r = 4$)};
+\node[box, below=of dil] (map) {Mask-to-block mapping};
+\node[box, below right=0.3cm and -0.75cm of in] (enc) {JPEG encoding at quality 90};
+\node[box, below=of enc] (read) {Reading quantized DCT coefficients};
+\node[box, below=of read] (dum) {Y, Cb, Cr components};
+\node[box, below=0.3cm of $(map.south)!0.5!(dum.south)$, text width=4.2cm] (sup) {Coefficient suppression in non-ROI blocks ($k$ zigzag coefficients)};
+\node[box, below=of sup, text width=4.2cm] (out) {Rewriting with optimized Huffman tables};
+\node[below=0.15cm of out, font=\footnotesize, inner sep=1pt] (file) {Output JPEG file};
+\draw[arr] (in.south) -- ++(0,-0.15) -| (gc.north);
+\draw[arr] (in.south) -- ++(0,-0.15) -| (enc.north);
+\draw[arr] (gc) -- (dil);
+\draw[arr] (dil) -- (map);
+\draw[arr] (enc) -- (read);
+\draw[arr] (read) -- (dum);
+\draw[arr, dashed] (dum.west) -- node[above=1pt, font=\tiny, align=center, inner sep=1pt] {block\\size $s$} (map.east);
+\draw[arr] (map.south) -- ++(0,-0.2) -| ([xshift=-0.8cm]sup.north);
+\draw[arr] (dum.south) -- ++(0,-0.2) -| ([xshift=0.8cm]sup.north);
+\draw[arr] (sup) -- (out);
+\draw[arr] (out) -- (file);
+\end{tikzpicture}
+\caption{Workflow of the adaptive compression method}
+\source{Author's documentation}
+\label{fig:pipeline}
+\end{figure}
+
 \subsection{Segmentation and Mask Dilation}
+The bounding box $(x, y, w, h)$ is used as the initial GrabCut rectangle, as described in Section~II-C. GrabCut runs for five iterations with a fixed random seed so that the results are reproducible. Pixels labeled as foreground, either definite or probable, are merged into a binary mask $M$. The implementation of this stage is shown in Fig.~\ref{fig:code-seg}.
+
+The mask $M$ is then dilated with a disk-shaped SE of radius $r = 4$ pixels using \eqref{eq:dilation}. The GrabCut boundary may miss the true product edge by a few pixels. Without dilation, blocks containing the product edge could be treated as background and suppressed, producing artifacts exactly on the product contour, where they are most visible. Dilation makes the mask slightly larger than the product, at the cost of keeping a small number of background blocks.
+
+\begin{figure}[H]
+\centering
+
+\caption{GrabCut segmentation and mask dilation}
+\source{Author's documentation}
+\label{fig:code-seg}
+\end{figure}
+
 \subsection{DCT Coefficient Suppression}
+The photo is encoded as a baseline JPEG with quality factor $Q = 90$. The quantized coefficients $\hat{F}$ of every block in the three color components are then read directly from the file without decoding to the spatial domain. In this configuration, the chrominance components are subsampled with the 4:2:0 scheme, so one block covers $s \times s$ image pixels, with $s = 8$ for the Y component and $s = 16$ for the Cb and Cr components.
 
-\section{Experiments and Results}
+For each component, block $(i,j)$ is marked as an ROI block if it contains at least one mask pixel:
+\begin{equation}
+R_s(i,j) = \max_{(x,y) \in \mathcal{B}_s(i,j)} M(x,y),
+\label{eq:blockmask}
+\end{equation}
+where $\mathcal{B}_s(i,j)$ is the set of image pixels covered by the block. This criterion ensures that no product pixel lies in a suppressed block.
+
+Suppression uses a zigzag mask $Z_k(u,v)$ that equals 1 if position $(u,v)$ is among the first $k$ positions of the zigzag order in Fig.~\ref{fig:dct}(b) and 0 otherwise. The suppressed coefficients are
+\begin{equation}
+\tilde{F}(u,v) =
+\begin{cases}
+\hat{F}(u,v), & R_s(i,j) = 1, \\
+\hat{F}(u,v)\, Z_k(u,v), & R_s(i,j) = 0.
+\end{cases}
+\label{eq:suppress}
+\end{equation}
+Any $k \geq 1$ always keeps the DC coefficient, so the mean color of each background block is unchanged.
+
+The coefficients $\tilde{F}$ are written back without requantization and with the same quantization tables, so the ROI blocks are identical to the $Q = 90$ JPEG. The Huffman tables are optimized for each image. In background blocks, the AC coefficients after position $k$ are zero, so such a block is coded with a few symbols followed by EOB, as explained in Section~II-B. The file structure is still baseline JPEG, so the result can be opened by any image viewer.
+
+Fig.~\ref{fig:code-dct} shows the implementation of this stage. The function \texttt{block\_mask} computes \eqref{eq:blockmask} by grouping the mask into blocks of size $s \times s$. The size $s$ of each component is derived from the ratio between the number of block rows in Y and in that component. Equation \eqref{eq:suppress} is applied by multiplying all non-ROI blocks by the zigzag mask at once.
+
+\begin{figure}[H]
+\centering
+\begin{lrbox}{\codebox}\begin{minipage}{0.92\columnwidth}
+\begin{lstlisting}
+def grabcut_mask(image, bbox, iterations=5, seed=0):
+    cv2.setRNGSeed(seed)
+    bgr = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
+    labels = np.zeros(image.shape[:2], np.uint8)
+    bgd, fgd = np.zeros((1, 65)), np.zeros((1, 65))
+    cv2.grabCut(bgr, labels, bbox, bgd, fgd,
+                iterations, cv2.GC_INIT_WITH_RECT)
+    return np.isin(labels, (cv2.GC_FGD, cv2.GC_PR_FGD))
+
+def dilate_mask(mask, radius=4):
+    size = 2 * radius + 1
+    kernel = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE, (size, size))
+    return cv2.dilate(mask.astype(np.uint8), kernel) > 0
+\end{lstlisting}
+\end{minipage}\end{lrbox}
+\codeframe
+\caption{DCT coefficient suppression outside the ROI}
+\source{Author's documentation}
+\label{fig:code-dct}
+\end{figure}
+
+\subsection{Web Application}
+The system is implemented in Python 3.11, using OpenCV for GrabCut and dilation, jpeglib for reading and writing DCT coefficients, and NumPy and scikit-image for computing the metrics. It is also packaged as a web application with a FastAPI backend and a React frontend, as shown in Fig.~\ref{fig:ui}. The user uploads a photo, draws a bounding box, runs GrabCut, chooses a value of $k$, and then compares the result with conventional JPEG of the same size side by side. Since no ground truth mask is available for user photos, the product quality metrics in the application are computed against the GrabCut mask.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/ui.jpg}
+\caption{Web application interface}
+\source{Author's documentation}
+\label{fig:ui}
+\end{figure}
+
+\section{Results and Discussion}
+
 \subsection{Dataset}
-\subsection{Baselines and Metrics}
+The experiments use Finegrain Product Masks Lite \cite{finegrain}, a collection of \textit{e-commerce} product photos with manually annotated ground truth masks. From this dataset, 91 photos were selected in four categories: cosmetics, fashion, home, and miscellaneous. Four photos were set aside for tuning, so the evaluation uses 87 photos. Photos whose longest side exceeds 1024 pixels were downscaled to 1024 pixels, matching the limit of the web application. The bounding box of each photo was derived from the ground truth mask with a margin of 5\% of the longest product side to imitate a box drawn by a user. The product area ranges from 3\% to 71\% of the image, with a mean of 18\%.
+
+Background complexity is measured as the mean Sobel gradient magnitude over background pixels more than 8 pixels away from the product. Photos above the median are labeled as complex backgrounds and the rest as plain backgrounds. Of the 87 test photos, 43 have complex backgrounds and 44 have plain backgrounds. The distribution per category is given in Table~\ref{tab:iou}.
+
+\subsection{Test Scenarios}
+Each photo is compressed in three ways. ADP-GC is the method of Section~III with a GrabCut mask, as in real use. ADP-GT is the same method with the ground truth mask dilated in the same way, which shows the quality achievable with perfect segmentation. The baseline is conventional JPEG at the same file size as ADP-GC. Its quality factor is found by binary search over the range 1--100 as the highest quality whose file size does not exceed the ADP-GC file. With this rule, conventional JPEG never receives a larger bit budget than the method under test.
+
+The tested values of $k$ are 1, 3, 6, and 10. These four values exactly cover the first to fourth diagonals of the zigzag order, so each increase in $k$ adds one complete frequency level.
+
+Product quality is measured with PSNR$_\Omega$ and SSIM$_\Omega$ in \eqref{eq:psnr}--\eqref{eq:ssim}, where $\Omega$ is the set of ground truth mask pixels. This mask is also used when evaluating ADP-GC, so segmentation errors are reflected in its quality. The quality difference between ADP-GC and conventional JPEG on the same photo is tested with the Wilcoxon signed-rank test, and the relationship between the quality gain and background complexity is measured with the Spearman correlation coefficient in \eqref{eq:spearman}.
+
 \subsection{Segmentation Accuracy}
-\subsection{Quality Comparison}
+The mean IoU of GrabCut against the ground truth masks is 0.72, with a median of 0.79. Table~\ref{tab:iou} shows a clear difference between the two background types. On plain backgrounds the mean IoU reaches 0.83, while on complex backgrounds it is only 0.60. The home category has the lowest IoU because 19 of its 26 photos have complex backgrounds. Fig.~\ref{fig:seg} compares two GrabCut results on complex backgrounds. In \texttt{cosmetics\_06}, the product is bright and contrasts with the background, so GrabCut reaches an IoU of 0.96. In \texttt{home\_15}, the product is a slender metal table whose color is similar to the objects behind it. GrabCut barely captures the product and reaches an IoU of only 0.01, the worst result in the dataset.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/segmentation_example.pdf}
+\caption{(a) Photo and bounding box. (b) GrabCut mask. (c) Ground truth mask}
+\source{Finegrain Product Masks Lite \cite{finegrain}, processed by the author}
+\label{fig:seg}
+\end{figure}
+
+\begin{table}[H]
+\caption{Number of photos and mean GrabCut IoU}
+\label{tab:iou}
+\centering
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+\textbf{Category} & \multicolumn{2}{c|}{\textbf{Plain}} & \multicolumn{2}{c|}{\textbf{Complex}} & \textbf{All} \\
+\cline{2-6}
+ & $n$ & IoU & $n$ & IoU & IoU \\
+\hline
+Cosmetics & 15 & 0.86 & 9 & 0.70 & 0.80 \\
+\hline
+Fashion & 14 & 0.85 & 5 & 0.62 & 0.79 \\
+\hline
+Home & 7 & 0.63 & 19 & 0.55 & 0.57 \\
+\hline
+Miscellaneous & 8 & 0.93 & 10 & 0.61 & 0.75 \\
+\hline
+\textbf{Total} & 44 & 0.83 & 43 & 0.60 & 0.72 \\
+\hline
+\end{tabular}
+\end{table}
+
+After dilation, the mean IoU drops slightly to 0.70 because the mask is deliberately enlarged past the product edge. This drop does no harm, since the suppression stage needs a mask that covers the whole product rather than an exact boundary.
+
+\subsection{Quality Comparison at Equal File Size}
+Table~\ref{tab:quality} summarizes the results of the three methods for each $k$. For all values of $k$, ADP-GC gives a higher product PSNR than conventional JPEG, with a mean difference ranging from 2.64 dB at $k = 1$ to 1.05 dB at $k = 10$. The product SSIM also increases, for example from 0.930 to 0.960 at $k = 1$. The Wilcoxon test gives $p < 0.001$ for both PSNR and SSIM at all four values of $k$. The ADP-GC files range from 0.65 to 1.00 BPP, or 2.7--4.1\% of the uncompressed image size. At the same size, conventional JPEG has to drop to an average quality of 64 at $k = 1$ and 84 at $k = 10$.
+
+\begin{table}[H]
+\caption{Mean results on the 87 test photos}
+\label{tab:quality}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+\hline
+$\boldsymbol{k}$ & \textbf{BPP} & $\boldsymbol{Q_\mathrm{J}}$ & \multicolumn{3}{c|}{\textbf{PSNR}$_\Omega$ \textbf{(dB)}} & \multicolumn{2}{c|}{\textbf{SSIM}$_\Omega$} & \textbf{W/T/L} \\
+\cline{4-8}
+ & & & JPEG & GC & GT & JPEG & GC & \\
+\hline
+1 & 0.650 & 64 & 34.51 & 37.15 & 38.45 & 0.930 & 0.960 & 61/16/10 \\
+\hline
+3 & 0.765 & 73 & 35.54 & 37.64 & 38.52 & 0.945 & 0.965 & 61/18/8 \\
+\hline
+6 & 0.884 & 80 & 36.34 & 37.88 & 38.53 & 0.955 & 0.968 & 62/17/8 \\
+\hline
+10 & 0.996 & 84 & 36.99 & 38.04 & 38.54 & 0.961 & 0.969 & 60/19/8 \\
+\hline
+\multicolumn{9}{l}{\scriptsize BPP: ADP-GC; $Q_\mathrm{J}$: JPEG quality; W/T/L: ADP-GC wins/ties/losses.}
+\end{tabular}
+\end{table}
+
+Out of 87 photos, ADP-GC wins on 60--62, gives exactly the same product quality on 16--19, and loses on 8--10. The mean product PSNR of all three methods is above 30 dB, so the comparison takes place in a good quality range. Fig.~\ref{fig:curves} shows that the ADP-GC curve always lies above the conventional JPEG curve at the same BPP. The ADP-GT curve is almost flat because all product pixels lie in ROI blocks whose coefficients are not modified. The gap between ADP-GT and ADP-GC, 1.30 dB at $k = 1$ and 0.50 dB at $k = 10$, is the loss caused by imperfect segmentation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/roi_psnr_bpp.pdf}
+\caption{Mean product PSNR versus BPP}
+\source{Author's documentation}
+\label{fig:curves}
+\end{figure}
+
+The gain on the product comes at the expense of the background. The full-image PSNR of ADP-GC is lower than that of conventional JPEG, 33.44 dB versus 38.20 dB at $k = 1$. This trade-off is visible in the example in Fig.~\ref{fig:example}. Fig.~\ref{fig:example}(a) is the original photo with its bounding box, and Fig.~\ref{fig:example}(b) shows the ROI blocks of the Y component, where the darkened blocks are the suppressed ones. Fig.~\ref{fig:example}(c) and (d) are enlarged crops of the method and of conventional JPEG at almost the same file size, 1.14 BPP, with quality 71 for conventional JPEG. In the method's result, the product label text stays clean, while the background turns into flat-colored blocks. In conventional JPEG, the background texture is still visible, but artifacts appear around the letters of the label.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/method_example.pdf}
+\caption{Example result of the method with $k = 3$}
+\source{Finegrain Product Masks Lite \cite{finegrain}, processed by the author}
+\label{fig:example}
+\end{figure}
+
 \subsection{Effect of Background Type}
+The quality gain is much larger on complex backgrounds, as shown in Table~\ref{tab:background}. At $k = 1$, the product PSNR increases by 4.30 dB on complex backgrounds but only by 1.03 dB on plain backgrounds. ADP-GC wins on 84--88\% of photos with complex backgrounds but only on 50--57\% of photos with plain backgrounds. The same pattern appears in Fig.~\ref{fig:curves}. On plain backgrounds the three curves almost coincide, whereas on complex backgrounds the gap between the ADP and conventional JPEG curves is wide.
 
-\section{Analysis}
+\begin{table}[H]
+\caption{Quality difference of ADP-GC over JPEG by background type}
+\label{tab:background}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+$\boldsymbol{k}$ & \multicolumn{3}{c|}{\textbf{Plain}} & \multicolumn{3}{c|}{\textbf{Complex}} \\
+\cline{2-7}
+ & $\Delta$PSNR & $\Delta$SSIM & Wins & $\Delta$PSNR & $\Delta$SSIM & Wins \\
+\hline
+1 & 1.03 & 0.007 & 57\% & 4.30 & 0.054 & 84\% \\
+\hline
+3 & 0.74 & 0.005 & 55\% & 3.50 & 0.035 & 86\% \\
+\hline
+6 & 0.49 & 0.003 & 55\% & 2.60 & 0.023 & 88\% \\
+\hline
+10 & 0.29 & 0.002 & 50\% & 1.83 & 0.016 & 88\% \\
+\hline
+\end{tabular}
+\end{table}
 
-\section{Conclusion}
+This relationship also appears as an upward trend in Fig.~\ref{fig:complexity}. The Spearman correlation between background complexity and the product PSNR gain is 0.53--0.62, and for the product SSIM gain it is 0.72--0.76. All of these correlations have $p < 0.001$. The point at the bottom right of Fig.~\ref{fig:complexity} is \texttt{home\_15}, the photo with the most complex background, whose segmentation failed.
 
-\section*{Video and Source Code}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\columnwidth]{figures/gain_vs_complexity.pdf}
+\caption{Product PSNR gain versus background complexity ($k = 3$)}
+\source{Author's documentation}
+\label{fig:complexity}
+\end{figure}
 
-\section*{Statement}
-I hereby declare that this paper is my own writing, not an adaptation or a translation of another person's paper, and not plagiarism.
+\subsection{Processing Time}
+Processing time was measured on a laptop with an Apple M3 processor and 16 GB of memory for the 87 test photos with $k = 3$. GrabCut is the slowest stage, taking 1.79 seconds per photo on average, with a median of 1.18 seconds and a maximum of 6.11 seconds. Dilation takes less than 1 millisecond, while encoding, coefficient suppression, and rewriting the JPEG take 26 milliseconds on average. Searching for the quality of the baseline JPEG takes 82 milliseconds on average, but this step is only needed for evaluation. Almost all of the processing time is spent on segmentation. For this reason, the web application separates the segmentation and compression steps, so the user can try several values of $k$ without running GrabCut again.
+
+\subsection{Discussion}
+The ROI blocks of this method are identical to the JPEG at quality 90, so product quality does not depend on $k$ as long as the mask covers the whole product. The gain comes from the background blocks. After suppression, a background block contains only a few coefficients followed by EOB, freeing the bits normally spent on background texture. Conventional JPEG, constrained to the same file size, has to lower the quality of the entire image, including the product. As $k$ grows, more background coefficients are kept and the ADP-GC file becomes larger. Conventional JPEG then receives a higher quality, so the quality gap shrinks from $k = 1$ to $k = 10$. The same reasoning explains the effect of background type. A complex background consumes many bits in conventional JPEG, so suppressing it frees more bits.
+
+All photos with identical results have plain backgrounds with near-zero complexity, such as a uniform white background. Most AC coefficients of such a background are already zero at quality 90, so suppression saves almost no bits. The binary search then selects quality 90 for conventional JPEG, and the product blocks of the two files become identical.
+
+Most losses are caused by segmentation. In \texttt{home\_15}, \texttt{misc\_12}, \texttt{cosmetics\_01}, and \texttt{home\_22}, GrabCut misses 10--91\% of the blocks containing the product, so those blocks are suppressed as well. With the ground truth mask, the method outperforms conventional JPEG on 65--68 photos and loses on only 2--3. One case unrelated to segmentation is \texttt{misc\_03}. The GrabCut mask covers the whole product, but suppression saves only about 0.5\% of the file size because the background is nearly plain. Conventional JPEG gets quality 89, and for this photo quality 89 actually gives a product PSNR 1.15 dB higher than quality 90.
+
+These results also reveal the limitations of the method. Complex backgrounds are where the quality gain is largest, but also where GrabCut is weakest. On complex backgrounds, the product PSNR of ADP-GC trails ADP-GT by 2.53 dB at $k = 1$, whereas on plain backgrounds the gap is only 0.11 dB. This means that more accurate segmentation would directly improve product quality. In addition, a background suppressed with a small $k$ looks blocky, so the method is better suited to photos that emphasize the product rather than the scene. The value of $k$ is also still chosen manually by the user.
+
+\section{Conclusion and Recommendation}
+Suppressing DCT coefficients outside the ROI yields better product quality than conventional JPEG at the same file size. On the 87 test photos, the product PSNR increases by 1.05--2.64 dB on average and the product SSIM by 0.009--0.030, with the largest gain at $k = 1$. The method wins on 60--62 photos, and the results are statistically significant for every tested value of $k$. The output remains a baseline JPEG file that any image viewer can open, so the method can be used without changing the receiving side.
+
+The background type largely determines the benefit. On complex backgrounds the product PSNR increases by up to 4.30 dB, whereas on plain backgrounds the gain is only 0.29--1.03 dB because plain backgrounds are already cheap to store. GrabCut reaches a mean IoU of 0.72, but this drops to 0.60 on complex backgrounds. These segmentation errors are the main cause of the method's losses, and with ground truth masks the product quality could still increase by another 0.50--1.30 dB.
+
+Future work could replace GrabCut with a segmentation method that is more reliable on complex backgrounds, or give the user a way to refine the mask interactively. The value of $k$ could also be selected automatically from the background complexity or a target file size. In addition, an evaluation with human observers is needed to determine whether a blocky background is still acceptable on an \textit{e-commerce} page.
+
+\section{Appendix}
+The complete source code of this system is available in the following GitHub repository:\\
+\url{https://github.com/carllix/roi-dct-compression}
+
+A video explanation of the system is available at the following link:\\
+\url{https://youtu.be/}
+
+\section{Acknowledgment}
+The author thanks God Almighty for His blessings throughout the writing of this paper. The author is also grateful to Dr. Ir. Rinaldi Munir, M.T., and Edward Ferdian, lecturers of the IF4073 Digital Image Processing course, for the knowledge and course materials on which this paper is based. Finally, the author thanks their parents for the continuous support and prayers.
 
 \begin{thebibliography}{00}
-\bibitem{b1} D. Barina and O. Klima, ``Region of interest in JPEG,'' Brno University of Technology.
-\bibitem{b2} K. Rahul and A. K. Tiwari, ``Saliency enabled compression in JPEG framework,'' IET Image Processing, 2018, doi: 10.1049/iet-ipr.2017.0554.
-\bibitem{b3} M. M. M. K. Varma, ``ROI based image compression in baseline JPEG,'' Int. J. Engineering Research and Applications, vol. 4, no. 9, pp. 168--173, 2014.
-\bibitem{b4} C. Rother, V. Kolmogorov, and A. Blake, ``GrabCut: Interactive foreground extraction using iterated graph cuts,'' ACM Trans. Graphics, vol. 23, no. 3, pp. 309--314, 2004.
-\bibitem{b5} G. K. Wallace, ``The JPEG still picture compression standard,'' IEEE Trans. Consumer Electronics, vol. 38, no. 1, pp. xviii--xxxiv, 1992.
-\bibitem{b6} Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli, ``Image quality assessment: From error visibility to structural similarity,'' IEEE Trans. Image Processing, vol. 13, no. 4, pp. 600--612, 2004.
-\bibitem{b7} R. Munir, ``IF4073 Digital Image Processing lecture materials 2026/2027,'' [Online]. Available: \url{https://informatika.stei.itb.ac.id/~rinaldi.munir/Citra/2026-2027/citra26-27.htm}, accessed Dec. DD, 2026.
+\bibitem{rahul2018} K. Rahul and A. K. Tiwari, ``Saliency enabled compression in JPEG framework,'' \textit{IET Image Process.}, vol. 12, no. 7, pp. 1142--1149, Jul. 2018, doi: 10.1049/iet-ipr.2017.0554.
+\bibitem{varma2014} M. M. M. K. Varma and Madhuri, ``ROI based image compression in baseline JPEG,'' \textit{Int. J. Eng. Res. Appl.}, vol. 4, no. 9, pp. 168--173, Sep. 2014.
+\bibitem{rother2004} C. Rother, V. Kolmogorov, and A. Blake, ```GrabCut': Interactive foreground extraction using iterated graph cuts,'' \textit{ACM Trans. Graph.}, vol. 23, no. 3, pp. 309--314, Aug. 2004, doi: 10.1145/1015706.1015720.
+\bibitem{munir2025transformasi} R. Munir, ``Transformasi citra [Image transforms],'' lecture slides, IF4073 Digital Image Processing, Institut Teknologi Bandung, Bandung, Indonesia, 2025. Accessed: Dec. 12, 2026. [Online]. Available: \url{https://informatika.stei.itb.ac.id/~rinaldi.munir/Citra/2025-2026/11-Transformasi-Citra-2025.pdf}
+\bibitem{munir2026kompresi2} R. Munir and E. Ferdian, ``Pemampatan citra (bagian 2) [Image compression (part 2)],'' lecture slides, IF4073 Digital Image Processing, Institut Teknologi Bandung, Bandung, Indonesia, 2026. Accessed: Dec. 12, 2026. [Online]. Available: \url{https://informatika.stei.itb.ac.id/~rinaldi.munir/Citra/2026-2027/28-Image-Compression-Bagian2-2026.pdf}
+\bibitem{wallace1992} G. K. Wallace, ``The JPEG still picture compression standard,'' \textit{IEEE Trans. Consum. Electron.}, vol. 38, no. 1, pp. xviii--xxxiv, Feb. 1992, doi: 10.1109/30.125072.
+\bibitem{munir2026kompresi1} R. Munir and E. Ferdian, ``Pemampatan citra (bagian 1) [Image compression (part 1)],'' lecture slides, IF4073 Digital Image Processing, Institut Teknologi Bandung, Bandung, Indonesia, 2026. Accessed: Dec. 12, 2026. [Online]. Available: \url{https://informatika.stei.itb.ac.id/~rinaldi.munir/Citra/2026-2027/27-Image-Compression-Bagian1-2026.pdf}
+\bibitem{munir2026segmentasi1} R. Munir and E. Ferdian, ``Segmentasi citra (bagian 1) [Image segmentation (part 1)],'' lecture slides, IF4073 Digital Image Processing, Institut Teknologi Bandung, Bandung, Indonesia, 2026. Accessed: Dec. 12, 2026. [Online]. Available: \url{https://informatika.stei.itb.ac.id/~rinaldi.munir/Citra/2026-2027/21-Segmentasi-Citra-Bagian1-2026.pdf}
+\bibitem{boykov2001} Y. Y. Boykov and M.-P. Jolly, ``Interactive graph cuts for optimal boundary \& region segmentation of objects in N-D images,'' in \textit{Proc. 8th IEEE Int. Conf. Comput. Vis. (ICCV)}, Vancouver, BC, Canada, 2001, vol. 1, pp. 105--112, doi: 10.1109/ICCV.2001.937505.
+\bibitem{munir2026morfologi} R. Munir and E. Ferdian, ``Citra biner dan operasi morfologi [Binary images and morphological operations],'' lecture slides, IF4073 Digital Image Processing, Institut Teknologi Bandung, Bandung, Indonesia, 2026. Accessed: Dec. 12, 2026. [Online]. Available: \url{https://informatika.stei.itb.ac.id/~rinaldi.munir/Citra/2026-2027/23-Citra-Biner-2026.pdf}
+\bibitem{wang2004} Z. Wang, A. C. Bovik, H. R. Sheikh, and E. P. Simoncelli, ``Image quality assessment: From error visibility to structural similarity,'' \textit{IEEE Trans. Image Process.}, vol. 13, no. 4, pp. 600--612, Apr. 2004, doi: 10.1109/TIP.2003.819861.
+\bibitem{wilcoxon1945} F. Wilcoxon, ``Individual comparisons by ranking methods,'' \textit{Biometrics Bull.}, vol. 1, no. 6, pp. 80--83, Dec. 1945, doi: 10.2307/3001968.
+\bibitem{spearman1904} C. Spearman, ``The proof and measurement of association between two things,'' \textit{Amer. J. Psychol.}, vol. 15, no. 1, pp. 72--101, Jan. 1904, doi: 10.2307/1412159.
+\bibitem{finegrain} Finegrain, ``Finegrain product masks lite,'' Hugging Face Datasets. Accessed: Dec. 12, 2026. [Online]. Available: \url{https://huggingface.co/datasets/finegrain/finegrain-product-masks-lite}
 \end{thebibliography}
+
+\section*{Pernyataan}
+\noindent Dengan ini saya menyatakan bahwa makalah yang saya tulis ini adalah tulisan saya sendiri, bukan saduran atau terjemahan dari makalah orang lain, dan bukan plagiasi.
+
+\par\vspace{12pt}\noindent\begin{minipage}{\columnwidth}
+\raggedleft
+Bandung, 20 Desember 2026\par
+\IfFileExists{figures/ttd.jpeg}{\includegraphics[height=1cm]{figures/ttd.jpeg}}{\rule{0pt}{1cm}}\par
+Carlo Angkisan\par
+13523091
+\end{minipage}
 
 \end{document}

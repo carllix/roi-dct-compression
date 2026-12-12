@@ -12,6 +12,10 @@ def bpp(jpeg_bytes: bytes, height: int, width: int) -> float:
     return len(jpeg_bytes) * 8 / (height * width)
 
 
+def compression_ratio(jpeg_bytes: bytes, height: int, width: int) -> float:
+    return 100 * len(jpeg_bytes) / (height * width * 3)
+
+
 def _psnr(diff: np.ndarray) -> float:
     mse = np.mean(diff.astype(np.float64) ** 2)
     return float("inf") if mse == 0 else float(10 * np.log10(255 ** 2 / mse))

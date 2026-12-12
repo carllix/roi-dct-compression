@@ -11,6 +11,7 @@ export type Output = {
   quality: number
   bytes: number
   bpp: number
+  ratio: number
   roi_psnr: number
   roi_ssim: number
   psnr: number

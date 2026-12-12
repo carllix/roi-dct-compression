@@ -88,7 +88,8 @@ export function Results({ result, name }: { result: CompressResult; name: string
           ))}
         </ul>
         <p className="note">
-          {(saved * 100).toFixed(0)}% smaller than the original. JPEG uses the highest quality that is not bigger than ours.
+          {(saved * 100).toFixed(0)}% smaller than the original. Ours is {result.adaptive.ratio.toFixed(1)}% of the
+          uncompressed 24-bit size. JPEG uses the highest quality that is not bigger than ours.
         </p>
       </div>
 

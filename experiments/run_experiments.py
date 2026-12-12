@@ -53,6 +53,7 @@ def evaluate(image, truth, jpeg_bytes):
     h, w = image.shape[:2]
     return {"bytes": len(jpeg_bytes),
             "bpp": metrics.bpp(jpeg_bytes, h, w),
+            "ratio": metrics.compression_ratio(jpeg_bytes, h, w),
             "roi_psnr": metrics.roi_psnr(image, decoded, truth),
             "roi_ssim": metrics.roi_ssim(image, decoded, truth),
             "psnr": metrics.global_psnr(image, decoded)}
@@ -116,7 +117,7 @@ def compare(pairs: pd.DataFrame) -> pd.DataFrame:
 
 def run_e3(e2: pd.DataFrame) -> pd.DataFrame:
     means = (e2.groupby(["background", "k", "method"])
-             [["bpp", "roi_psnr", "roi_ssim", "psnr"]].mean().reset_index())
+             [["bpp", "ratio", "roi_psnr", "roi_ssim", "psnr"]].mean().reset_index())
     pairs = paired(e2)
     summary = compare(pd.concat([pairs, pairs.assign(background="all")]))
     summary["method"] = "ADP-GC"
@@ -148,23 +149,26 @@ def plot_gain(e2: pd.DataFrame, k: int, path: Path):
 
 def plot_curves(e2: pd.DataFrame, metric: str, label: str, path: Path):
     backgrounds = sorted(e2.background.unique())
-    fig, axes = plt.subplots(1, len(backgrounds) + 1, figsize=(3.2 * (len(backgrounds) + 1), 2.8),
-                             sharey=True, squeeze=False)
-    groups = [("all", e2)] + [(b, e2[e2.background == b]) for b in backgrounds]
-    for ax, (title, df) in zip(axes[0], groups):
-        curve = df.groupby(["method", "k"])[["bpp", metric]].mean().reset_index()
-        for method in METHODS:
-            c = curve[curve.method == method].sort_values("bpp")
-            color, marker = STYLES[method]
-            ax.plot(c.bpp, c[metric], marker=marker, color=color, label=method)
-        ax.set_title(f"{title.capitalize()} background" if title != "all" else "All images")
-        ax.set_xlabel("BPP")
-        ax.grid(alpha=0.3)
-    axes[0][0].set_ylabel(label)
-    axes[0][0].legend(fontsize=8)
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
+    with plt.rc_context({"font.size": 7}):
+        fig, axes = plt.subplots(1, len(backgrounds) + 1, figsize=(3.5, 1.7),
+                                 sharey=True, squeeze=False)
+        groups = [("all", e2)] + [(b, e2[e2.background == b]) for b in backgrounds]
+        for ax, (title, df) in zip(axes[0], groups):
+            curve = df.groupby(["method", "k"])[["bpp", metric]].mean().reset_index()
+            for method in METHODS:
+                c = curve[curve.method == method].sort_values("bpp")
+                color, marker = STYLES[method]
+                ax.plot(c.bpp, c[metric], marker=marker, color=color, label=method,
+                        ms=3, lw=1)
+            ax.set_title(title.capitalize(), fontsize=7)
+            ax.set_xlabel("BPP")
+            ax.xaxis.set_major_locator(plt.MaxNLocator(3))
+            ax.grid(alpha=0.3)
+        axes[0][0].set_ylabel(label)
+        axes[0][0].legend(fontsize=5.5, loc="lower right")
+        fig.tight_layout(pad=0.3, w_pad=0.4)
+        fig.savefig(path)
+        plt.close(fig)
 
 
 def main():

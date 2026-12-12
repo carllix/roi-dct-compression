@@ -39,6 +39,7 @@ def summarize(image, mask, jpeg_bytes, quality):
         "quality": quality,
         "bytes": len(jpeg_bytes),
         "bpp": metrics.bpp(jpeg_bytes, h, w),
+        "ratio": metrics.compression_ratio(jpeg_bytes, h, w),
         "roi_psnr": metrics.roi_psnr(image, decoded, mask),
         "roi_ssim": metrics.roi_ssim(image, decoded, mask),
         "psnr": metrics.global_psnr(image, decoded),
