@@ -79,8 +79,8 @@ export async function prepareMask(blob: Blob): Promise<Mask> {
   overlay.ctx.putImageData(shade, 0, 0)
 
   const blocks = canvasOf(width, height)
-  blocks.ctx.fillStyle = 'rgba(0, 177, 79, 0.18)'
-  blocks.ctx.strokeStyle = 'rgba(0, 177, 79, 0.55)'
+  blocks.ctx.fillStyle = 'rgba(75, 135, 228, 0.2)'
+  blocks.ctx.strokeStyle = 'rgba(75, 135, 228, 0.6)'
   blocks.ctx.lineWidth = 0.5
   for (let by = 0; by < height; by += 8) {
     for (let bx = 0; bx < width; bx += 8) {

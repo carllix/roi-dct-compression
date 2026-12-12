@@ -123,10 +123,10 @@ export function Stage({ photo, box, mask, result, view, zoom, showBlocks, locked
         {comparing && result ? (
           <>
             <img src={`data:image/jpeg;base64,${result.baseline.jpeg}`} alt="Normal JPEG result" draggable={false} />
-            <img src={`data:image/jpeg;base64,${result.adaptive.jpeg}`} alt="Our result"
+            <img src={`data:image/jpeg;base64,${result.adaptive.jpeg}`} alt="Adaptive result"
               draggable={false} style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }} />
             {showBlocks && mask && <img src={mask.blocks} alt="" className="blocks" draggable={false} />}
-            <span className="tag tag-left">Ours</span>
+            <span className="tag tag-left">Adaptive</span>
             <span className="tag tag-right">JPEG q{result.baseline.quality}</span>
             <div className="divider" style={{ left: `${split}%` }} role="slider" tabIndex={0}
               aria-label="Comparison divider" aria-valuemin={0} aria-valuemax={100}

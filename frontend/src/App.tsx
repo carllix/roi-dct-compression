@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
-import { Check, Crop, ImagePlus, Layers, Loader2, RotateCcw, SquareSplitHorizontal, ZoomIn, ZoomOut } from 'lucide-react'
+import { Crop, ImagePlus, Layers, Loader2, RotateCcw, SquareSplitHorizontal, ZoomIn, ZoomOut } from 'lucide-react'
 import { Pending } from './Pending'
 import { SamplePicker } from './SamplePicker'
 import { Results } from './Results'
@@ -11,20 +10,6 @@ import * as api from './lib'
 import type { Box, CompressResult, Mask, Photo, Sample } from './lib'
 
 const ZOOMS = [1, 2, 4]
-
-function Step({ n, title, done, active, children }: {
-  n: number; title: string; done: boolean; active: boolean; children: ReactNode
-}) {
-  return (
-    <li className={`step${done ? ' done' : ''}${active ? ' active' : ''}`}>
-      <span className="step-marker" aria-hidden>{done ? <Check size={14} strokeWidth={3} /> : n}</span>
-      <div className="step-body">
-        <h2>{title}</h2>
-        {children}
-      </div>
-    </li>
-  )
-}
 
 function App() {
   const [photo, setPhoto] = useState<Photo | null>(null)
@@ -92,84 +77,34 @@ function App() {
 
   const boxReady = !!box && box.w >= 8 && box.h >= 8
   const stale = !!result && result.k !== k
-  const steps = [!!photo, boxReady, !!mask, !!result && !stale]
-  const active = steps.indexOf(false)
+  const hint = !photo || view === 'compare' ? null
+    : !boxReady ? 'Drag a box around the product'
+    : !mask ? `Box ${box!.w} × ${box!.h} px. Drag again to redo.`
+    : null
 
   return (
     <div className="app">
-      <header className="masthead">
-        <svg className="mark" viewBox="0 0 30 30" aria-hidden>
-          <rect x="1" y="1" width="13" height="13" rx="3" fill="#00b14f" />
-          <rect x="16" y="1" width="13" height="13" rx="3" fill="#7bdcb5" />
-          <rect x="1" y="16" width="13" height="13" rx="3" fill="#363a45" />
-          <rect x="16" y="16" width="13" height="13" rx="3" fill="#d3d6dc" />
-        </svg>
-        <div>
-          <h1>ROI-aware JPEG</h1>
-          <p>Compress the background harder, keep the product sharp.</p>
+      <header className="topbar">
+        <div className="brand">
+          <img className="mark" src="/logo.webp" alt="" />
+          <div>
+            <h1>ROI-DCT Compressor</h1>
+            <p>Adaptive JPEG compression for product photos with GrabCut and DCT suppression</p>
+          </div>
+        </div>
+        <div className="topbar-actions">
+          {samples.length > 0 && (
+            <SamplePicker samples={samples} disabled={!!busy}
+              value={samples.some((s) => s.filename === photo?.name) ? photo!.name : null}
+              onPick={pickSample} />
+          )}
+          <label className="button outline file-button">
+            <ImagePlus size={16} aria-hidden /> Upload photo
+            <input type="file" accept="image/*" className="visually-hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f, f.name); e.target.value = '' }} />
+          </label>
         </div>
       </header>
-
-      <aside className="rail">
-        <ol className="steps">
-          <Step n={1} title="Photo" done={steps[0]} active={active === 0}>
-            <label className="button secondary file-button">
-              <ImagePlus size={16} aria-hidden /> Upload photo
-              <input type="file" accept="image/*" className="visually-hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f, f.name); e.target.value = '' }} />
-            </label>
-            {samples.length > 0 && (
-              <div className="field">
-                <span>or pick a sample</span>
-                <SamplePicker samples={samples} disabled={!!busy}
-                  value={samples.some((s) => s.filename === photo?.name) ? photo!.name : null}
-                  onPick={pickSample} />
-              </div>
-            )}
-          </Step>
-
-          <Step n={2} title="Box" done={steps[1]} active={active === 1}>
-            <p className="hint">
-              {boxReady
-                ? `${box!.w} × ${box!.h} px. Drag again to redo.`
-                : 'Drag a box around the product.'}
-            </p>
-          </Step>
-
-          <Step n={3} title="Mask" done={steps[2]} active={active === 2}>
-            <button className="button" disabled={!boxReady || !!busy} onClick={runSegment}>
-              {busy === 'Running GrabCut' ? <Loader2 size={16} className="spin" aria-hidden /> : <Crop size={16} aria-hidden />}
-              {busy === 'Running GrabCut' ? 'Running…' : 'Run GrabCut'}
-            </button>
-            {mask && (
-              <p className="hint">Product: {(mask.share * 100).toFixed(0)}% of the photo.</p>
-            )}
-          </Step>
-
-          <Step n={4} title="Compress" done={steps[3]} active={active === 3}>
-            <div className="k-control">
-              <div className="k-head">
-                <label htmlFor="k">Coefficients kept (k)</label>
-                <output htmlFor="k"><strong>{k}</strong> of 64</output>
-              </div>
-              <input id="k" type="range" min={1} max={15} value={k}
-                onChange={(e) => setK(Number(e.target.value))} />
-              <div className="k-explain">
-                <ZigzagGrid k={k} />
-                <p className="hint">
-                  Background blocks keep the first {k} of 64. Lower k means a smaller file.
-                </p>
-              </div>
-            </div>
-            <button className="button" disabled={!mask || !!busy} onClick={runCompress}>
-              {busy === 'Compressing' ? <Loader2 size={16} className="spin" aria-hidden /> : <Layers size={16} aria-hidden />}
-              {busy === 'Compressing' ? 'Compressing…' : stale ? `Compress again (k = ${k})` : 'Compress'}
-            </button>
-          </Step>
-        </ol>
-
-        {error && <p className="error" role="alert">{error}</p>}
-      </aside>
 
       <main className="workspace">
         <div className="toolbar">
@@ -202,6 +137,7 @@ function App() {
           <Stage photo={photo} box={box} mask={mask} result={result} view={view} zoom={zoom}
             showBlocks={showBlocks} locked={!!busy} onBox={resetFrom}
             onFile={(f) => load(f, f.name)} />
+          {hint && <span className="stage-hint">{hint}</span>}
           {view === 'compare' && result && (
             <div className="zoom" role="group" aria-label="Zoom">
               <button onClick={() => setZoom(ZOOMS[Math.max(0, ZOOMS.indexOf(zoom) - 1)])}
@@ -215,7 +151,37 @@ function App() {
           )}
         </div>
 
-        <div className="side">
+        <div className="actionbar">
+          <div className="action">
+            <button className={`button${mask ? ' outline' : ''}`} disabled={!boxReady || !!busy} onClick={runSegment}>
+              {busy === 'Running GrabCut' ? <Loader2 size={16} className="spin" aria-hidden /> : <Crop size={16} aria-hidden />}
+              {busy === 'Running GrabCut' ? 'Running…' : mask ? 'Run again' : 'Run GrabCut'}
+            </button>
+            <span className="action-note">
+              {mask ? <>Product <strong>{(mask.share * 100).toFixed(0)}%</strong> of photo</> : 'Segment the product'}
+            </span>
+          </div>
+
+          <div className="k-control">
+            <ZigzagGrid k={k} />
+            <div className="k-slider">
+              <div className="k-head">
+                <label htmlFor="k">Background coefficients</label>
+                <output htmlFor="k">k = <strong>{k}</strong> / 64</output>
+              </div>
+              <input id="k" type="range" min={1} max={15} value={k}
+                onChange={(e) => setK(Number(e.target.value))} />
+            </div>
+          </div>
+
+          <button className="button" disabled={!mask || !!busy} onClick={runCompress}>
+            {busy === 'Compressing' ? <Loader2 size={16} className="spin" aria-hidden /> : <Layers size={16} aria-hidden />}
+            {busy === 'Compressing' ? 'Compressing…' : stale ? `Compress again` : 'Compress'}
+          </button>
+        </div>
+
+        <aside className="side">
+          {error && <p className="error" role="alert">{error}</p>}
           {result ? (
             <>
               {stale && (
@@ -226,7 +192,7 @@ function App() {
           ) : (
             <Pending photo={photo} hasBox={boxReady} mask={mask} k={k} busy={busy} />
           )}
-        </div>
+        </aside>
       </main>
     </div>
   )

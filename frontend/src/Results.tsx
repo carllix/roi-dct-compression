@@ -33,7 +33,7 @@ export function Results({ result, name }: { result: CompressResult; name: string
   const saved = 1 - result.adaptive.bytes / result.reference.bytes
   const bars = [
     { key: 'reference', label: 'Original (q90)', bytes: result.reference.bytes },
-    { key: 'adaptive', label: `Ours (k = ${result.k})`, bytes: result.adaptive.bytes },
+    { key: 'adaptive', label: `Adaptive (k = ${result.k})`, bytes: result.adaptive.bytes },
     { key: 'baseline', label: `JPEG (q${result.baseline.quality})`, bytes: result.baseline.bytes },
   ]
   const max = Math.max(...bars.map((b) => b.bytes))
@@ -43,7 +43,7 @@ export function Results({ result, name }: { result: CompressResult; name: string
     <section className="results" aria-live="polite">
       <header className="verdict">
         <h2>{headline(result)}</h2>
-        <p>Ours {kb(result.adaptive.bytes)}, normal JPEG {kb(result.baseline.bytes)}.</p>
+        <p>Adaptive {kb(result.adaptive.bytes)}, normal JPEG {kb(result.baseline.bytes)}.</p>
       </header>
 
       <div className="results-block">
@@ -52,7 +52,7 @@ export function Results({ result, name }: { result: CompressResult; name: string
           <thead>
             <tr>
               <th scope="col"><span className="visually-hidden">Metric</span></th>
-              <th scope="col">Ours</th>
+              <th scope="col">Adaptive</th>
               <th scope="col">JPEG</th>
               <th scope="col">Diff</th>
             </tr>
@@ -88,17 +88,17 @@ export function Results({ result, name }: { result: CompressResult; name: string
           ))}
         </ul>
         <p className="note">
-          {(saved * 100).toFixed(0)}% smaller than the original. Ours is {result.adaptive.ratio.toFixed(1)}% of the
-          uncompressed 24-bit size. JPEG uses the highest quality that is not bigger than ours.
+          {(saved * 100).toFixed(0)}% smaller than the original. Adaptive is {result.adaptive.ratio.toFixed(1)}% of the
+          uncompressed 24-bit size. JPEG uses the highest quality that is not bigger than the adaptive file.
         </p>
       </div>
 
       <div className="downloads">
         <a className="button" href={`data:image/jpeg;base64,${result.adaptive.jpeg}`}
           download={`${stem}_proposed_k${result.k}.jpg`}>
-          <Download size={16} aria-hidden /> Ours
+          <Download size={16} aria-hidden /> Adaptive
         </a>
-        <a className="button secondary" href={`data:image/jpeg;base64,${result.baseline.jpeg}`}
+        <a className="button outline" href={`data:image/jpeg;base64,${result.baseline.jpeg}`}
           download={`${stem}_standard_q${result.baseline.quality}.jpg`}>
           <Download size={16} aria-hidden /> JPEG
         </a>
