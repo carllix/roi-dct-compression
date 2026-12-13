@@ -1213,3 +1213,55 @@ select {
 .icon-button.plain {
   border-color: transparent;
 }
+
+.guide-lead {
+  color: var(--text-soft);
+}
+
+.guide ol,
+.guide ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.guide li::marker {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.fixes {
+  display: grid;
+  margin: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+}
+
+.fixes div {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.fixes div:last-child {
+  border-bottom: 0;
+}
+
+.fixes dt {
+  font-weight: 700;
+}
+
+.fixes dd {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+@media (max-width: 560px) {
+  .fixes div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

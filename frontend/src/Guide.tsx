@@ -32,55 +32,54 @@ export function Guide({ open, onClose }: Props) {
       </header>
 
       <div className="guide-body">
+        <p className="guide-lead">
+          Keeps the product sharp and compresses the background harder. The output is still a normal JPEG,
+          and it is always compared with a plain JPEG of the same file size.
+        </p>
+
         <section>
-          <h3>What it does</h3>
-          <p>
-            A normal JPEG spends as many bits on a busy background as on the product itself. This tool
-            keeps the product at full quality and throws away detail in the background, and the result
-            is still a regular JPEG that opens anywhere. To keep the comparison fair, it is always put
-            next to a normal JPEG of the same file size.
-          </p>
+          <h3>Quick start</h3>
+          <ol>
+            <li>Pick a sample or upload a photo.</li>
+            <li>Drag a box around the product. Samples already have one.</li>
+            <li>Click Run GrabCut. The background gets darkened so you can check what it found.</li>
+            <li>Set k, then click Compress.</li>
+            <li>Drag the divider in Compare to see both results side by side.</li>
+          </ol>
         </section>
 
         <section>
-          <h3>Pick a photo and mark the product</h3>
-          <p>
-            Choose one of the samples or upload your own. Large photos are scaled down to 1024 px on the
-            long side. Samples come with a box already drawn; for your own photo, drag a box around the
-            product with a little room to spare.
-          </p>
-          <p>
-            Click Run GrabCut. Everything outside the product gets darkened, so you can see what it
-            found. If it cut off a handle or grabbed part of the table, drag a new box and run it again.
-          </p>
+          <h3>What k does</h3>
+          <ul>
+            <li>Each 8×8 background block keeps only its first k of 64 DCT coefficients.</li>
+            <li>Low k means a smaller file and a flatter background. High k brings texture back.</li>
+            <li>The small grid by the slider shows which coefficients are kept.</li>
+            <li>Show 8×8 blocks marks which blocks count as background.</li>
+          </ul>
         </section>
 
         <section>
-          <h3>Choose k</h3>
-          <p>
-            Each 8×8 block of the background keeps only its first k of 64 DCT coefficients, and the small
-            grid next to the slider shows which ones. At k = 1 every background block becomes one flat
-            color, which gives the smallest file. Raising k brings texture back and makes the file
-            bigger. Turn on Show 8×8 blocks to see which blocks count as background.
-          </p>
+          <h3>Reading the results</h3>
+          <ul>
+            <li>Left is the adaptive file, right is the plain JPEG.</li>
+            <li>Product PSNR and SSIM only look at the product. A positive Diff means adaptive is better there.</li>
+            <li>Zoom to 2× or 4× and look at edges and text on the product.</li>
+            <li>Both files can be downloaded at the bottom of the results panel.</li>
+          </ul>
         </section>
 
         <section>
-          <h3>Compress and compare</h3>
-          <p>
-            After Compress, the view switches to Compare: the adaptive result is on the left and the
-            normal JPEG on the right. Drag the divider and zoom to 2× or 4× to look at edges and text on
-            the product, which is where the difference shows.
-          </p>
-          <p>
-            In the results panel, Product PSNR and SSIM are measured only on the product. A positive
-            diff means the adaptive file looks better there at the same size. Both files can be
-            downloaded from the bottom of the panel.
-          </p>
-          <p>
-            If the product fills most of the photo, there is little background to save on, and the two
-            results come out almost the same.
-          </p>
+          <h3>If something looks off</h3>
+          <dl className="fixes">
+            <div>
+              <dt>GrabCut missed part of the product</dt>
+              <dd>Draw a slightly bigger box and run it again.</dd>
+            </div>
+            <div>
+              <dt>Both results look the same</dt>
+              <dd>The product fills most of the photo, so there is little background to save on.</dd>
+            </div>
+          </dl>
         </section>
       </div>
     </dialog>
