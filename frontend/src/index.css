@@ -1156,3 +1156,60 @@ select {
     opacity: 0;
   }
 }
+
+.guide {
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(760px, calc(100vh - 48px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  color: var(--text);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.18);
+}
+
+.guide[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.guide::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.guide header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.guide h2 {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.guide-body {
+  display: grid;
+  gap: 20px;
+  padding: 20px 24px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+.guide-body section {
+  display: grid;
+  gap: 8px;
+}
+
+.guide h3 {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.icon-button.plain {
+  border-color: transparent;
+}

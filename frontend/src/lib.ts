@@ -1,5 +1,9 @@
 export const MAX_SIDE = 1024
 
+const GUIDE_KEY = 'roi-dct-guide-seen'
+export const guideSeen = () => localStorage.getItem(GUIDE_KEY) === '1'
+export const markGuideSeen = () => localStorage.setItem(GUIDE_KEY, '1')
+
 export type Box = { x: number; y: number; w: number; h: number }
 
 export type Photo = { blob: Blob; url: string; width: number; height: number; name: string }

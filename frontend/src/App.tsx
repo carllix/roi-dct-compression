@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Crop, ImagePlus, Layers, Loader2, RotateCcw, SquareSplitHorizontal, ZoomIn, ZoomOut } from 'lucide-react'
+import { CircleHelp, Crop, ImagePlus, Layers, Loader2, RotateCcw, SquareSplitHorizontal, ZoomIn, ZoomOut } from 'lucide-react'
+import { Guide } from './Guide'
 import { Pending } from './Pending'
 import { SamplePicker } from './SamplePicker'
 import { Results } from './Results'
@@ -23,6 +24,7 @@ function App() {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [samples, setSamples] = useState<Sample[]>([])
+  const [guideOpen, setGuideOpen] = useState(() => !api.guideSeen())
 
   useEffect(() => { api.fetchSamples().then(setSamples) }, [])
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
@@ -103,8 +105,13 @@ function App() {
             <input type="file" accept="image/*" className="visually-hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) load(f, f.name); e.target.value = '' }} />
           </label>
+          <button className="button outline" onClick={() => setGuideOpen(true)}>
+            <CircleHelp size={16} aria-hidden /> Guide
+          </button>
         </div>
       </header>
+
+      <Guide open={guideOpen} onClose={() => { setGuideOpen(false); api.markGuideSeen() }} />
 
       <main className="workspace">
         <div className="toolbar">
