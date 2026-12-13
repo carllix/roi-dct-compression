@@ -63,6 +63,7 @@
 \maketitle
 
 \begin{abstract}
+\boldmath
 \textit{E-commerce} product photos are usually stored as JPEG, which compresses the product and the background with the same quantization rule, so a textured background consumes many bits. This paper presents an adaptive compression scheme that preserves the quality of the product and compresses the background more strongly while staying within the standard JPEG format. The product region is segmented with GrabCut from a single bounding box, and the resulting mask is dilated and mapped onto $8 \times 8$ blocks. In blocks outside the product, only the first $k$ DCT coefficients in zigzag order are kept, while product blocks are left unchanged. The method is evaluated on 87 product photos from the Finegrain Product Masks Lite dataset and compared with conventional JPEG at the same file size. The PSNR of the product region increases by 1.05--2.64 dB on average and the SSIM by 0.009--0.030 for $k = 1$ to 10, and the method wins on 60--62 photos. The largest gain, up to 4.30 dB, occurs on complex backgrounds, whereas the gain on plain backgrounds is small. GrabCut segmentation errors on complex backgrounds are the main cause of the cases where the method loses.
 \end{abstract}
 
@@ -519,10 +520,12 @@ The complete source code of this system is available in the following GitHub rep
 \url{https://github.com/carllix/roi-dct-compression}
 
 A video explanation of the system is available at the following link:\\
-\url{https://youtu.be/}
+\url{https://youtu.be/2bstmFnDusA}
 
 \section{Acknowledgment}
-The author thanks God Almighty for His blessings throughout the writing of this paper. The author is also grateful to Dr. Ir. Rinaldi Munir, M.T., and Edward Ferdian, lecturers of the IF4073 Digital Image Processing course, for the knowledge and course materials on which this paper is based. Finally, the author thanks their parents for the continuous support and prayers.
+The author would like to sincerely thank God Almighty for His blessings and grace during the writing of this paper, which made its completion possible. The author also wishes to express deep appreciation to Prof. Dr. Ir. Rinaldi, M.T., and Dr. Edward Ferdian, lecturers of the IF4073 Digital Image Processing course, for their guidance and teaching throughout the semester. The lecture materials they provided were very helpful in building the foundation of this paper.
+
+The author is also very grateful to their parents for their continuous support, encouragement, and prayers, which have been a great source of motivation and strength throughout the writing of this paper.
 
 \begin{thebibliography}{00}
 \bibitem{rahul2018} K. Rahul and A. K. Tiwari, ``Saliency enabled compression in JPEG framework,'' \textit{IET Image Process.}, vol. 12, no. 7, pp. 1142--1149, Jul. 2018, doi: 10.1049/iet-ipr.2017.0554.
@@ -546,8 +549,8 @@ The author thanks God Almighty for His blessings throughout the writing of this 
 
 \par\vspace{12pt}\noindent\begin{minipage}{\columnwidth}
 \raggedleft
-Bandung, 20 Desember 2026\par
-\IfFileExists{figures/ttd.jpeg}{\includegraphics[height=1cm]{figures/ttd.jpeg}}{\rule{0pt}{1cm}}\par
+Bandung, 13 Desember 2026\par
+\IfFileExists{figures/ttd.jpeg}{\includegraphics[height=1.5cm]{figures/ttd.jpeg}}{\rule{0pt}{1.5cm}}\par
 Carlo Angkisan\par
 13523091
 \end{minipage}

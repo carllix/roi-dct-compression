@@ -9,6 +9,7 @@
         <img src="https://img.shields.io/badge/FastAPI-0.165-009688" alt="FastAPI"/>
         <img src="https://img.shields.io/badge/React-19-61DAFB" alt="React 19"/>
     </p>
+    <p><a href="paper.pdf">Paper</a> · <a href="https://youtu.be/2bstmFnDusA">Video presentation</a></p>
     <img src="paper/figures/ui.jpg" width="1000" alt="ROI-DCT Compressor web app"/>
 </div>
 
@@ -37,7 +38,7 @@ Evaluated on 87 product photos from Finegrain Product Masks Lite. Quality is mea
 | 6 | 0.884 | 36.34 dB | 37.88 dB | +1.53 dB | 62 / 17 / 8 |
 | 10 | 0.996 | 36.99 dB | 38.04 dB | +1.05 dB | 60 / 19 / 8 |
 
-The gain is largest on complex backgrounds (up to +4.30 dB at `k = 1`) and small on plain ones. Most losses come from GrabCut missing part of the product. The full analysis is in the paper.
+The gain is largest on complex backgrounds (up to +4.30 dB at `k = 1`) and small on plain ones. Most losses come from GrabCut missing part of the product. The full analysis is in the [paper](paper.pdf).
 
 ---
 
@@ -49,6 +50,7 @@ The gain is largest on complex backgrounds (up to +4.30 dB at `k = 1`) and small
 - **Compare view**: drag a divider between the adaptive result and plain JPEG of the same size, zoom in up to 4×, and overlay the 8×8 block grid.
 - **Metrics panel**: product PSNR, product SSIM, full-image PSNR and file sizes for both results.
 - **Download**: save the adaptive JPEG and the baseline JPEG.
+- **Guide**: a short usage guide that opens on the first visit and later from the **Guide** button.
 
 ---
 
@@ -57,23 +59,29 @@ The gain is largest on complex backgrounds (up to +4.30 dB at `k = 1`) and small
 ```
 .
 ├── backend/
-│   ├── roi_dct/            # core library: segmentation, compression, metrics
-│   ├── api/main.py         # FastAPI app (/samples, /segment, /compress)
-│   ├── pyproject.toml      # dependencies
-│   └── uv.lock             # locked versions
-├── frontend/               # React + TypeScript web app (Vite)
+│   ├── api/
+│   │   └── main.py
+│   ├── roi_dct/
+│   │   ├── compression.py
+│   │   ├── metrics.py
+│   │   └── segmentation.py
+│   ├── pyproject.toml
+│   └── uv.lock
+├── frontend/
 ├── dataset/
-│   ├── prepare_dataset.py  # downloads and builds the dataset
-│   ├── bboxes.csv          # bounding boxes, background labels, splits
-│   ├── masks/              # ground truth masks
-│   └── images/             # product photos (not in git)
+│   ├── prepare_dataset.py
+│   ├── bboxes.csv
+│   ├── masks/
+│   └── images/
 ├── experiments/
-│   ├── run_experiments.py  # E1 segmentation, E2 quality, E3 background analysis
-│   ├── inspect_image.py    # per-image visual inspection
-│   ├── poc.py              # proof of concept on scikit-image samples
-│   └── results/            # CSV results
-└── paper/                  # LaTeX source and figures
+│   ├── run_experiments.py
+│   ├── inspect_image.py
+│   ├── poc.py
+│   └── results/
+└── paper/
 ```
+
+`backend/roi_dct` holds the segmentation, compression and metric code, and both the API and the experiment scripts import it.
 
 ---
 
@@ -94,13 +102,13 @@ The gain is largest on complex backgrounds (up to +4.30 dB at `k = 1`) and small
 | `fastapi` | 0.165 | API |
 | `pandas`, `scipy`, `matplotlib` | | Experiments, statistical tests, figures |
 
-- Frontend: React 19, TypeScript, Vite, lucide-react, Lato font.
+- Frontend: React 19, TypeScript, Vite, lucide-react.
 
 ---
 
 ## Dataset
 
-The experiments use 91 photos from [Finegrain Product Masks Lite](https://huggingface.co/datasets/finegrain/finegrain-product-masks-lite) (MIT license) in four categories: cosmetics, fashion, home and miscellaneous. Four photos are the `tuning` split and the other 87 are the `test` split. The masks and `bboxes.csv` are in the repo. The photos are not, so download them first:
+The experiments use 91 photos from [Finegrain Product Masks Lite](https://huggingface.co/datasets/finegrain/finegrain-product-masks-lite) in four categories: cosmetics, fashion, home and miscellaneous. Four photos are the `tuning` split and the other 87 are the `test` split. The masks and `bboxes.csv` are in the repo. The photos are not, so download them first:
 
 ```bash
 uv run --project backend --with pyarrow python dataset/prepare_dataset.py
@@ -129,7 +137,7 @@ The script resizes every photo to at most 1024 px, derives each bounding box fro
    uv run fastapi dev api/main.py
    ```
 
-   Without uv: `pip install -r backend/requirements.txt`.
+   Without uv, run `pip install -r requirements.txt` and then `fastapi dev api/main.py`.
 
 3. Start the frontend in another terminal. Vite forwards `/api` requests to the backend.
 
@@ -139,30 +147,25 @@ The script resizes every photo to at most 1024 px, derives each bounding box fro
    npm run dev
    ```
 
-4. Open the URL shown by Vite (usually `http://localhost:5173`), then:
-   1. Click **Upload photo** or pick a sample from the dropdown. Samples only appear after the dataset is prepared.
-   2. Drag a box around the product. Samples already come with a box.
-   3. Click **Run GrabCut** and check the mask.
-   4. Set `k` with the slider and click **Compress**.
-   5. Drag the divider to compare the two results, and download either file from the side panel.
+4. Open the URL shown by Vite, usually `http://localhost:5173`. Click **Guide** in the top bar to see how to use the app.
 
 ### Experiments
 
-```bash
-uv run --project backend python experiments/run_experiments.py                 # test split, all k
-uv run --project backend python experiments/run_experiments.py --split tuning  # or --split all
-uv run --project backend python experiments/run_experiments.py --k 1 3 6       # selected k only
-uv run --project backend python experiments/inspect_image.py home_05.png --k 3 # one photo
-```
-
-Results are written to `experiments/results/` and the figures to `paper/figures/`.
-
-### Paper
+Run these from the repository root after preparing the dataset.
 
 ```bash
-cd paper
-latexmk -pdf main.tex
+uv run --project backend python experiments/run_experiments.py
 ```
+
+By default this runs the test split with k = 1, 3, 6 and 10. Use `--split tuning` or `--split all` for other splits, and `--k 1 3 6` to pick the values of k. The CSV results go to `experiments/results/` and the figures to `paper/figures/`.
+
+To look at a single photo in more detail:
+
+```bash
+uv run --project backend python experiments/inspect_image.py home_05.png --k 3
+```
+
+The output images go to `experiments/results/inspect/`.
 
 ---
 
